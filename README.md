@@ -206,6 +206,5 @@ If you enjoy CryptoCharts and would like to contribute voluntarily, you can send
 0xf70e3CFAb366051d273c8EfeFF394F093fb37132
 ```
 
-The QR image is available in local copies that contain `readme_pics/qr-receive-share.png`. The text address above is available on GitHub.
 
-![BNB Smart Chain receiving QR code](./readme_pics/qr-receive-share.png)
+![BNB Smart Chain receiving QR code](./readme_pics/qr-receive-share.jpg)
