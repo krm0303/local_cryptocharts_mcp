@@ -112,9 +112,17 @@ The local server samples active symbols roughly every 2.5 seconds. Limit and Tri
 
 For **Bar Replay**, choose **Replay** and click a loaded historical candle. Use play, pause, next candle, and speed controls. Replay uses a separate demo account and evaluates orders at replay candle closes. Exiting Replay discards that session's orders. Changing the market or timeframe exits Replay.
 
+<video src="./readme_pics/replay.mp4" controls preload="metadata" width="720"></video>
+
+[Watch the Bar Replay demo (MP4)](./readme_pics/replay.mp4)
+
 ## Connect an MCP client
 
 MCP is optional. Start Vite and open the chart, then open the **MCP** badge in the app and copy the config. Add the server entry to your client's local stdio configuration and restart or reload that client. Run the client on the same machine as Vite. If the client and app use different filesystem environments, the script path must be visible to the process that launches Node.
+
+<video src="./readme_pics/mcp.mp4" controls preload="metadata" width="720"></video>
+
+[Watch the MCP connection demo (MP4)](./readme_pics/mcp.mp4)
 
 ### Linux configuration example
 
