@@ -206,6 +206,6 @@ If you enjoy CryptoCharts and would like to contribute voluntarily, you can send
 0xf70e3CFAb366051d273c8EfeFF394F093fb37132
 ```
 
-The supplied QR image is stored locally at `node_modules/qr-receive-share.png` and is ignored by Git. It appears only in a local Markdown viewer with access to that file. The text address above is available on GitHub. Keep a separate backup of the image before running `npm ci`, which replaces `node_modules`.
+The QR image is available in local copies that contain `readme_pics/qr-receive-share.png`. The text address above is available on GitHub.
 
-![BNB Smart Chain receiving QR code from the local copy](./node_modules/qr-receive-share.png)
+![BNB Smart Chain receiving QR code](./readme_pics/qr-receive-share.png)
