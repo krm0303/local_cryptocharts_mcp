@@ -25,7 +25,7 @@ The project uses React, TypeScript, Vite, and KLineCharts. Market data comes fro
 
 The installer includes Node.js and the dependencies. Internet access is needed for live Binance market data. An unsigned build may show a Windows SmartScreen prompt. If the app fails to open after installation, check `app/windows-launch.log` in the installation folder.
 
-When a newer stable version is published on GitHub Releases, the app shows a dismissible update notice with a link to the release page.
+When a newer stable version is published on GitHub Releases, the app shows an **Update now** button. Click it to download and silently run the new installer, then restart CryptoCharts. Your browser data and `.paper-account.json` are kept. The updater log is saved as `windows-update.log` in the installation folder if something goes wrong.
 
 ### Run from source on Windows
 
@@ -38,7 +38,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open <http://127.0.0.1:5173>. Keep PowerShell open while using the app. Press **Ctrl+C** to stop it. If you downloaded the source ZIP, extract it and run the two `npm.cmd` commands from the folder containing `package.json`.
+Open <http://127.0.0.1:5173>. Keep PowerShell open while using the app. Press **Ctrl+C** to stop it. For automatic in-app updates, use the Git clone method above; source ZIP installations do not contain Git metadata and cannot update themselves.
 
 ## Install and run on Linux
 
@@ -47,11 +47,11 @@ Install [Node.js 22 LTS](https://nodejs.org/en/download) (22.12 or later on the 
 ```bash
 git clone https://github.com/krm0303/local_cryptocharts_mcp.git CryptoCharts
 cd CryptoCharts
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Open <http://127.0.0.1:5173> in a browser. Keep the terminal open while using the app. Press **Ctrl+C** to stop it. If you downloaded the source ZIP, extract it and run the two `npm` commands from the folder containing `package.json`.
+Open <http://127.0.0.1:5173> in a browser. Keep the terminal open while using the app. Press **Ctrl+C** to stop it. The in-app updater works with a clean Git clone on the `main` branch. Source ZIP installations cannot update themselves because they have no Git history. Before updating, commit or stash local source changes.
 
 ## Run with Docker Compose
 

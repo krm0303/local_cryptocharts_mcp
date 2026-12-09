@@ -29,6 +29,9 @@ try {
     Copy-Item -LiteralPath $npm -Destination (Join-Path $runtime 'npm') -Recurse
     Copy-Item -LiteralPath (Join-Path (Split-Path $node) 'LICENSE') -Destination $runtime
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'launch.js') -Destination $stage
+    $updaterDir = Join-Path $app 'packaging\windows'
+    New-Item -ItemType Directory -Path $updaterDir -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'update.ps1') -Destination $updaterDir
     Set-Content -LiteralPath (Join-Path $public 'windows-ready.txt') -Value 'crypto-charts-windows' -Encoding Ascii
 
     Push-Location $app

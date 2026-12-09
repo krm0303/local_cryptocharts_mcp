@@ -2,6 +2,7 @@ var shell = new ActiveXObject('WScript.Shell');
 var files = new ActiveXObject('Scripting.FileSystemObject');
 var app = files.GetParentFolderName(WScript.ScriptFullName) + '\\app';
 var url = 'http://127.0.0.1:5173';
+var backgroundOnly = WScript.Arguments.length > 0 && WScript.Arguments.Item(0) === '--background-only';
 
 function chartIsReady() {
     try {
@@ -30,7 +31,7 @@ try {
             WScript.Sleep(300);
         }
     }
-    shell.Run(url, 1, false);
+    if (!backgroundOnly) shell.Run(url, 1, false);
 } catch (error) {
     shell.Popup(error.message + '\n\nServer log: ' + app + '\\windows-launch.log',
         0, 'Crypto Charts', 16);
