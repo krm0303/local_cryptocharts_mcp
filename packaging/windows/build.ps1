@@ -1,5 +1,5 @@
 param(
-    [string]$InnoCompiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+    [string]$InnoCompiler = "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,7 +8,7 @@ $node = (Get-Command node.exe).Source
 $npm = Join-Path (Split-Path $node) 'node_modules\npm'
 $compiler = (Resolve-Path $InnoCompiler).Path
 
-if ((& $node -p 'process.platform + "-" + process.arch') -ne 'win32-x64') {
+if ((& $node -p 'process.platform + String.fromCharCode(45) + process.arch') -ne 'win32-x64') {
     throw 'Use the official Windows x64 Node.js distribution.'
 }
 if (!(Test-Path (Join-Path $npm 'bin\npm-cli.js'))) {
@@ -27,7 +27,15 @@ try {
     }
     Copy-Item -LiteralPath $node -Destination $runtime
     Copy-Item -LiteralPath $npm -Destination (Join-Path $runtime 'npm') -Recurse
-    Copy-Item -LiteralPath (Join-Path (Split-Path $node) 'LICENSE') -Destination $runtime
+    $nodeLicense = Join-Path (Split-Path $node) 'LICENSE'
+
+    if (Test-Path $nodeLicense) {
+        Copy-Item -LiteralPath $nodeLicense -Destination $runtime
+    }
+    else {
+        $licenseUrl = "https://raw.githubusercontent.com/nodejs/node/v22.24.0/LICENSE"
+        Invoke-WebRequest -Uri $licenseUrl -OutFile (Join-Path $runtime 'LICENSE')
+    }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'launch.js') -Destination $stage
     $updaterDir = Join-Path $app 'packaging\windows'
     New-Item -ItemType Directory -Path $updaterDir -Force | Out-Null
