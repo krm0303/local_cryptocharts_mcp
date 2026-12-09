@@ -6,7 +6,7 @@ import { chartOptions } from './chartConfig'
 import { createBinanceDataLoader, type ConnectionStatus } from '../data/dataManager'
 import { mountDrawingInteraction } from '../drawing/drawingInteraction'
 import { endDrawingSession } from '../drawing/drawingManager'
-import { restoreDrawingSnapshot } from '../storage/drawingStorage'
+import { attachDrawingHistory, restoreDrawingSnapshot } from '../storage/drawingStorage'
 
 type ChartInstance = NonNullable<ReturnType<typeof init>>
 
@@ -46,6 +46,7 @@ export default function ChartView({
     const loader = createBinanceDataLoader(onStatusChange, onLoadingChange)
     loaderRef.current = loader
     restoreDrawingSnapshot(chart)
+    const detachDrawingHistory = attachDrawingHistory(chart, container)
     const stopDrawingInteraction = mountDrawingInteraction(chart)
     onChartReady(chart)
 
@@ -56,6 +57,7 @@ export default function ChartView({
       resizeObserver.disconnect()
       loader.unsubscribeBar()
       endDrawingSession(chart)
+      detachDrawingHistory()
       stopDrawingInteraction?.()
       dispose(container)
       chartRef.current = null

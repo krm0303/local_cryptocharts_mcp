@@ -21,9 +21,11 @@ const settings = { type: 'object', additionalProperties: false, properties: {
   textPosition: { type: 'string', enum: ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'] },
   color: { type: 'string', pattern: '^(#[0-9a-fA-F]{6})?$' }, dashed: boolean, extendRight: boolean
 } }
-const drawingOptions = { points, above: string, below: string, visible: boolean, lock: { ...boolean, description: 'Prevent manual movement and anchor edits on the chart when true. Defaults to false for new drawings.' }, settings, styles: object, reveal: boolean }
+const positionEndTimestamp = { type: 'integer', minimum: 0, maximum: 8640000000000000, description: 'Long/Short only. Horizontal endpoint in UTC Unix milliseconds. Use a candle opening time before or after entry, including future candles. Moves both Target and Stop horizontally without changing their prices.' }
+const drawingOptions = { points, positionEndTimestamp, above: string, below: string, visible: boolean, lock: { ...boolean, description: 'Prevent manual movement and anchor edits on the chart when true. Defaults to false for new drawings.' }, settings, styles: object, reveal: boolean }
 const indicatorOptions = { calcParams, visible: boolean, styles: object }
 export const chartTools = [
+  chartTool('set_chart_symbol', 'Switch the active chart to a Binance Spot pair from list_markets, e.g. ETHUSDT. A switch exits replay and starts loading the selected market. Use get_chart_state to confirm the change.', { symbol: string }, ['symbol']),
   chartTool('get_chart_state', 'Read the active chart symbol, timeframe, loaded candle range, indicators and drawings', {}, [], true),
   chartTool('get_chart_quote', 'Read the latest price displayed on the open chart, including feed status and live or replay mode', { symbol: string }, [], true),
   chartTool('get_chart_candles', 'Read loaded OHLCV candles from the open chart, including the current candle and live or replay mode', {
@@ -43,8 +45,8 @@ export const chartTools = [
   chartTool('add_chart_indicator', 'Add an indicator using its exact catalog name from list_chart_tools. Omit calcParams for defaults. Returns its ID and actual configuration.', { name: string, ...indicatorOptions }, ['name']),
   chartTool('update_chart_indicator', 'Update an indicator by ID from get_chart_state. Omitted fields are preserved.', { id: string, ...indicatorOptions }, ['id']),
   chartTool('remove_chart_indicator', 'Remove an indicator by ID', { id: string }, ['id']),
-  chartTool('add_chart_drawing', 'Draw using UTC epoch millisecond timestamps and prices. Long and short accept one entry anchor for automatic 2:1 geometry or three explicit anchors. Use loaded candle timestamps. Fits anchor times into the viewport by default and reports whether anchors are in view.', { tool: string, ...drawingOptions }, ['tool', 'points']),
-  chartTool('update_chart_drawing', 'Update a drawing by ID from get_chart_state. Supply points to replace its anchors or settings to patch its text, position, font, color, dashes, and extension.', { id: string, ...drawingOptions }, ['id']),
+  chartTool('add_chart_drawing', 'Draw using UTC epoch millisecond timestamps and prices. Long and short accept one entry anchor for automatic 2:1 geometry or three explicit anchors in entry, target, stop order. Use a loaded candle for entry and positionEndTimestamp to set how far the zone extends left or right, including into future candles. For three anchors, the target timestamp sets the endpoint unless overridden. Fits anchor times into the viewport by default and reports whether anchors are in view.', { tool: string, ...drawingOptions }, ['tool', 'points']),
+  chartTool('update_chart_drawing', 'Update a drawing by ID from get_chart_state. For Long/Short, supply positionEndTimestamp alone to resize an existing zone while keeping its prices. Supply points to replace its anchors or settings to patch its text, position, font, color, dashes, and extension.', { id: string, ...drawingOptions }, ['id']),
   chartTool('reveal_chart_drawing', 'Bring a saved drawing into the current chart viewport horizontally and report whether anchors are in view. Requires an ID from get_chart_state.', { id: string }, ['id']),
   chartTool('remove_chart_drawing', 'Delete a drawing by ID from the chart and its saved drawings, like the chart trash button', { id: string }, ['id'])
 ]

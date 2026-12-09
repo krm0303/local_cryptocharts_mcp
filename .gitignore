@@ -1,5 +1,6 @@
 node_modules/
 dist/
+/release/
 .vite/
 *.log
 .DS_Store
@@ -9,3 +10,7 @@ dist/
 
 .paper-account.json
 .paper-account.tmp
+
+# Downloaded Windows build tools
+/innosetup-*.exe
+/node-v*-win-*.zip

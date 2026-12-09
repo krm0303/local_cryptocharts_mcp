@@ -123,6 +123,7 @@ export function drawingOptions(chart: ChartInstance, finish?: () => void) {
       chart.getDom()?.dispatchEvent(new CustomEvent('drawing-selected', { detail: { id: overlay.id, pageX, pageY } }))
       return false
     },
+    onPressedMoveStart: save,
     onPressedMoveEnd: save,
     onRemoved: ({ overlay }: OverlayEvent<unknown>) => {
       finish?.()
@@ -219,6 +220,7 @@ export function activateDrawingTool(chart: ChartInstance | null, name: string) {
       const committed = chart.getOverlays({ id }).find(item => item.id === id && item.currentStep < 0)
       if (!committed) return
 
+      pane.focus({ preventScroll: true })
       if (context) keepDrawingUntilPainted(chart, pane, canvas, context, committed)
       controller.abort()
       redrawOverlays(chart, paneId)

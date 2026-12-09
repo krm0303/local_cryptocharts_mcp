@@ -1,6 +1,6 @@
 import { getFigureClass, type Coordinate, type Overlay, type OverlayFigure, type Point } from 'klinecharts'
 import type { ChartInstance } from '../chart/ChartView'
-import { saveDrawingSnapshot } from '../storage/drawingStorage'
+import { saveDrawingSnapshot, stepDrawingHistory } from '../storage/drawingStorage'
 import { drawingFigures } from './drawingPreview'
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
@@ -27,6 +27,8 @@ export function mountDrawingInteraction(chart: ChartInstance) {
   const root = chart.getDom()
   if (!container || !root) return
   const pane = container
+  const previousTabIndex = pane.getAttribute('tabindex')
+  if (previousTabIndex === null) pane.tabIndex = -1
   const controller = new AbortController()
   const { signal } = controller
   const targets = document.createElementNS(svgNamespace, 'svg')
@@ -67,7 +69,9 @@ export function mountDrawingInteraction(chart: ChartInstance) {
       if (!Array.isArray(pixels)) return
       event.stopPropagation()
       event.preventDefault()
+      pane.focus({ preventScroll: true })
       node.setPointerCapture(event.pointerId)
+      saveDrawingSnapshot(chart)
       selected = id
       drag = {
         id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false,
@@ -111,12 +115,14 @@ export function mountDrawingInteraction(chart: ChartInstance) {
       if (moved) saveDrawingSnapshot(chart)
       else showDrawing(id, event)
     }, { signal })
-    node.addEventListener('lostpointercapture', () => {
-      if (drag?.id === id) {
-        if (drag.moved) saveDrawingSnapshot(chart)
-        drag = undefined
-      }
-    }, { signal })
+    function finishInterruptedDrag(event: PointerEvent) {
+      if (drag?.id !== id || drag.pointerId !== event.pointerId) return
+      const { moved } = drag
+      drag = undefined
+      if (moved) saveDrawingSnapshot(chart)
+    }
+    node.addEventListener('lostpointercapture', finishInterruptedDrag, { signal })
+    node.addEventListener('pointercancel', finishInterruptedDrag, { signal })
     node.addEventListener('dblclick', event => showDrawing(id, event), { signal })
     node.addEventListener('contextmenu', event => {
       event.preventDefault()
@@ -219,6 +225,26 @@ export function mountDrawingInteraction(chart: ChartInstance) {
     else selected = undefined
   }
 
+  window.addEventListener('keydown', event => {
+    if (event.defaultPrevented || drag ||
+        event.composedPath().some(node => node instanceof HTMLElement &&
+          (node.isContentEditable || node.matches('input, textarea, select, [role="textbox"]')))) return
+
+    if (event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey) {
+      const key = event.code || event.key.toLowerCase()
+      const undo = key === 'KeyZ' || key === 'z'
+      const redo = key === 'KeyY' || key === 'y'
+      if (!undo && !redo) return
+      event.preventDefault()
+      if (!event.repeat) stepDrawingHistory(chart, undo ? 'undo' : 'redo')
+    } else if (event.key === 'Delete' && !event.ctrlKey && !event.altKey && !event.metaKey && selected) {
+      const overlay = byId(selected)
+      if (!overlay || !overlay.visible || overlay.currentStep >= 0 || overlay.groupId === 'demo-order-levels') return
+      event.preventDefault()
+      remove(overlay.id)
+    }
+  }, { signal, capture: true })
+
   root.addEventListener('drawing-selected', event => {
     selected = (event as CustomEvent<{ id: string }>).detail.id
   }, { signal })
@@ -239,5 +265,6 @@ export function mountDrawingInteraction(chart: ChartInstance) {
     controller.abort()
     cancelAnimationFrame(frame)
     targets.remove()
+    if (previousTabIndex === null) pane.removeAttribute('tabindex')
   }
 }

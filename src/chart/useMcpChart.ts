@@ -15,6 +15,7 @@ import type { ChartInstance } from './ChartView'
 interface ChartFeed {
   mode: 'live' | 'replay'
   connection: ConnectionStatus
+  selectSymbol: (symbol: string) => void
 }
 
 interface ChartCommand {
@@ -30,6 +31,7 @@ interface ChartCommand {
     expectedInterval?: string
     tool?: string
     points?: { timestamp: number; value: number }[]
+    positionEndTimestamp?: number
     calcParams?: number[]
     visible?: boolean
     lock?: boolean
@@ -46,7 +48,7 @@ function drawingTypes() {
     const Template = getOverlayClass(overlay)
     if (!overlay || !Template) return []
     return [{ id, label, overlay, anchors: id === 'brush' ? '2–200' : isPositionDrawing(overlay) ? '1 or 3' : new Template().totalStep - 1,
-      ...(isPositionDrawing(overlay) && { anchorOrder: ['entry', 'target', 'stop'], defaultRiskReward: 2 }) }]
+      ...(isPositionDrawing(overlay) && { anchorOrder: ['entry', 'target', 'stop'], defaultRiskReward: 2, horizontalEndpoint: 'positionEndTimestamp (UTC Unix milliseconds, past or future)' }) }]
   })
 }
 
@@ -64,7 +66,7 @@ function execute(chart: ChartInstance, { action, args }: ChartCommand, indicator
   const latest = bars.at(-1)
   const range = chart.getVisibleRange()
   const context = {
-    symbol, period, interval, ...feed, firstTimestamp: bars[0]?.timestamp, lastTimestamp: latest?.timestamp,
+    symbol, period, interval, mode: feed.mode, connection: feed.connection, firstTimestamp: bars[0]?.timestamp, lastTimestamp: latest?.timestamp,
     firstVisibleTimestamp: bars[Math.max(0, range.from)]?.timestamp,
     lastVisibleTimestamp: bars[Math.min(bars.length, range.to) - 1]?.timestamp
   }
@@ -72,6 +74,13 @@ function execute(chart: ChartInstance, { action, args }: ChartCommand, indicator
     ({ id, name, points, visible, lock, labels: extendData, settings: extendData, styles, riskReward: isPositionDrawing(name) ? positionRiskReward(points) : undefined })
 
   switch (action) {
+    case 'set_chart_symbol': {
+      const next = args.symbol?.trim().toUpperCase()
+      if (!next) throw new Error('A Binance Spot symbol is required')
+      if (next === symbol) return { symbol: next, changed: false }
+      feed.selectSymbol(next)
+      return { previousSymbol: symbol, symbol: next, changed: true, status: 'loading' }
+    }
     case 'list_chart_alerts':
     case 'list_drawing_alert_levels':
     case 'add_chart_alert':
@@ -156,16 +165,18 @@ function execute(chart: ChartInstance, { action, args }: ChartCommand, indicator
       const tool = drawingTypes().find(item => adding ? item.id === args.tool : item.overlay === existing?.name)
       if (!tool) throw new Error('Unknown drawing type or drawing ID')
       const options: OverlayCreate = { name: tool.overlay }
+      const position = isPositionDrawing(tool.overlay)
+      const endpoint = args.positionEndTimestamp
+      if (endpoint !== undefined && !position) throw new Error('positionEndTimestamp only applies to Long and Short drawings')
       if (args.points) {
         const count = args.points.length
-        const position = isPositionDrawing(tool.overlay)
         const validCount = position ? count === 1 || count === 3
           : typeof tool.anchors === 'number' ? count === tool.anchors : count >= 2 && count <= 200
         if (!validCount) {
           throw new Error(`${tool.label} requires ${tool.anchors} anchors`)
         }
         if (!bars.length) throw new Error('Wait for the chart to load candles before placing drawings')
-        if (args.points.some(point => point.timestamp < bars[0].timestamp || point.timestamp > latest!.timestamp)) {
+        if ((position ? args.points.slice(0, 1) : args.points).some(point => point.timestamp < bars[0].timestamp || point.timestamp > latest!.timestamp)) {
           throw new Error('Drawing timestamps must be within loaded candles (' + bars[0].timestamp + '–' + latest!.timestamp +
             ' Unix milliseconds). Use get_chart_candles for anchor timestamps.')
         }
@@ -177,6 +188,12 @@ function execute(chart: ChartInstance, { action, args }: ChartCommand, indicator
         }
         if (position && args.points.some(point => point.value <= 0)) throw new Error('Position prices must be positive')
         options.points = position && count === 1 ? positionPoints(chart, tool.overlay, args.points[0]) : args.points
+      }
+      if (position && (endpoint !== undefined || args.points?.length === 3)) {
+        const [entry, target, stop] = options.points ?? existing?.points ?? []
+        if (!entry || !target || !stop) throw new Error('Position drawing requires entry, target, and stop anchors')
+        const timestamp = endpoint ?? target.timestamp
+        options.points = [entry, { timestamp, value: target.value }, { timestamp, value: stop.value }]
       }
       if (args.visible !== undefined) options.visible = args.visible
       if (args.lock !== undefined) options.lock = args.lock
@@ -196,7 +213,7 @@ function execute(chart: ChartInstance, { action, args }: ChartCommand, indicator
       const overlay = chart.getOverlays({ id }).find(item => item.id === id && item.currentStep < 0)
       if (!overlay) throw new Error('The chart did not register a finished drawing')
       saveDrawingSnapshot(chart)
-      if (overlay.visible && (args.reveal ?? (adding || !!args.points))) revealDrawing(chart, overlay)
+      if (overlay.visible && (args.reveal ?? (adding || !!options.points))) revealDrawing(chart, overlay)
       return { ...context, id, drawing: drawing(overlay), viewport: drawingViewport(chart, overlay) }
     }
     default:
@@ -206,10 +223,11 @@ function execute(chart: ChartInstance, { action, args }: ChartCommand, indicator
 
 export function useMcpChart(chart: ChartInstance | null, symbol: string, indicatorsChanged: () => void, feed: ChartFeed) {
   const feedRef = useRef(feed)
+  const tabRef = useRef<string | null>(null)
   useEffect(() => { feedRef.current = feed }, [feed])
   useEffect(() => {
     if (!chart || chart.getSymbol()?.ticker !== symbol) return
-    const tab = crypto.randomUUID()
+    const tab = tabRef.current ??= crypto.randomUUID()
     let active = true
     let timer: number
     async function poll(instance: ChartInstance) {

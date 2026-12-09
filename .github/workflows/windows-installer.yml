@@ -1,0 +1,49 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          architecture: x64
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: ./packaging/windows/build.ps1
+      - name: Smoke test installed desktop shortcut
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'Crypto Charts Test'
+          $setup = Start-Process ./release/windows/Crypto-Charts-Setup-x64.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$destination`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Setup exited with $($setup.ExitCode)." }
+          $shortcut = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Crypto Charts.lnk'
+          if (!(Test-Path $shortcut)) { throw 'The desktop shortcut is missing.' }
+          Start-Process $shortcut
+          $deadline = (Get-Date).AddSeconds(35)
+          do {
+            try {
+              $ready = Invoke-RestMethod 'http://127.0.0.1:5173/windows-ready.txt' -TimeoutSec 2
+              if ($ready.Trim() -eq 'crypto-charts-windows') { exit 0 }
+            } catch {
+              Start-Sleep -Milliseconds 500
+            }
+          } while ((Get-Date) -lt $deadline)
+          Get-Content (Join-Path $destination 'app/windows-launch.log') -ErrorAction SilentlyContinue
+          throw 'The installed chart server did not start.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Crypto-Charts-Setup-x64
+          path: release/windows/Crypto-Charts-Setup-x64.exe
+          if-no-files-found: error

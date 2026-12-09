@@ -4,9 +4,10 @@ CryptoCharts is a local browser workspace for Binance Spot charts, technical ana
 
 The project uses React, TypeScript, Vite, and KLineCharts. Market data comes from public Binance endpoints. You do not need a Binance account, an API key, or a database. All orders in the application are simulated.
 
-- [Prerequisites](#prerequisites)
 - [Install and run on Windows](#install-and-run-on-windows)
 - [Install and run on Linux](#install-and-run-on-linux)
+- [Run with Docker Compose](#run-with-docker-compose)
+- [Publish a Windows installer on GitHub](#publish-a-windows-installer-on-github)
 - [Build and preview](#build-and-preview)
 - [Use the chart](#use-the-chart)
 - [Paper trading and replay](#paper-trading-and-replay)
@@ -14,74 +15,69 @@ The project uses React, TypeScript, Vite, and KLineCharts. Market data comes fro
 - [Storage and troubleshooting](#storage-and-troubleshooting)
 - [Support the project](#support-the-project)
 
-## Prerequisites
-
-- **Node.js and npm.** Install Node.js **22 LTS or a newer supported LTS**. The locked Vite version requires Node.js **22.12+** on the 22.x line. The project was built with Node.js 22.23.5 and npm 10.9.9. npm ships with the official Node.js distribution. [Node.js downloads](https://nodejs.org/en/download)
-- **Git**, if you want to clone the repository. You can also download and extract a ZIP of the source. [Git installers](https://git-scm.com/install/)
-- **A modern browser** and internet access to npm for dependency installation and to Binance public HTTPS and WebSocket endpoints for market data. Availability can vary by network and region.
-- **Optional MCP client.** Choose a desktop or CLI client that can launch a local **stdio** server. The browser chart works on its own.
-
-In the clone commands below, replace `https://github.com/YOUR-USER/YOUR-REPO.git` with the actual repository URL. If you downloaded a ZIP, open a terminal inside the extracted folder containing `package.json` and start at `npm ci`.
-
 ## Install and run on Windows
 
-1. Download the Windows **.msi** installer for your architecture and install Node.js. If you plan to clone, install Git for Windows too. Open a new PowerShell or Windows Terminal window after installing. [Node.js Windows installer](https://nodejs.org/en/download) · [Git for Windows](https://git-scm.com/install/windows)
-2. Check that the commands are available.
+**Windows 10 or 11, 64-bit**
 
-   ```powershell
-   node --version
-   npm.cmd --version
-   git --version
-   ```
+1. Open [GitHub Releases](https://github.com/krm0303/local_cryptocharts_mcp/releases) and download **Crypto-Charts-Setup-x64.exe** under **Assets**.
+2. Double-click the downloaded file and follow the setup wizard.
+3. Double-click **Crypto Charts** on your desktop. The app opens in your default browser.
 
-   The examples use `npm.cmd` so they work in PowerShell installations that block the `npm.ps1` launcher. In Command Prompt or Git Bash, you can use `npm`.
+The installer includes Node.js and the dependencies. Internet access is needed for live Binance market data. An unsigned build may show a Windows SmartScreen prompt. If the app fails to open after installation, check `app/windows-launch.log` in the installation folder.
 
-3. Download the project, install its locked dependencies, and start Vite.
+When a newer stable version is published on GitHub Releases, the app shows a dismissible update notice with a link to the release page.
 
-   ```powershell
-   git clone https://github.com/YOUR-USER/YOUR-REPO.git CryptoCharts
-   Set-Location CryptoCharts
-   npm.cmd ci
-   npm.cmd run dev
-   ```
+### Run from source on Windows
 
-4. Open **http://127.0.0.1:5173** in your browser. Keep the terminal running. Press **Ctrl+C** to stop the app.
+Install [Node.js 22 LTS](https://nodejs.org/en/download) (22.12 or later on the 22.x line) and [Git](https://git-scm.com/install/). Open PowerShell and run:
+
+```powershell
+git clone https://github.com/krm0303/local_cryptocharts_mcp.git CryptoCharts
+cd CryptoCharts
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open <http://127.0.0.1:5173>. Keep PowerShell open while using the app. Press **Ctrl+C** to stop it. If you downloaded the source ZIP, extract it and run the two `npm.cmd` commands from the folder containing `package.json`.
 
 ## Install and run on Linux
 
-1. Install Git and the tools needed to unpack the official Node.js download. For example, on Debian or Ubuntu:
+Install [Node.js 22 LTS](https://nodejs.org/en/download) (22.12 or later on the 22.x line) and [Git](https://git-scm.com/install/linux), then run:
 
-   ```bash
-   sudo apt update
-   sudo apt install git xz-utils
-   ```
+```bash
+git clone https://github.com/krm0303/local_cryptocharts_mcp.git CryptoCharts
+cd CryptoCharts
+npm ci
+npm run dev
+```
 
-   On other distributions, use the corresponding packages from your package manager. [Git on Linux](https://git-scm.com/install/linux)
+Open <http://127.0.0.1:5173> in a browser. Keep the terminal open while using the app. Press **Ctrl+C** to stop it. If you downloaded the source ZIP, extract it and run the two `npm` commands from the folder containing `package.json`.
 
-2. If you already use a Node.js version manager, install and activate Node.js 22 LTS or a newer supported LTS. Otherwise, download the official Linux **.tar.xz** archive for your architecture (`x64` for most Intel/AMD systems, `arm64` for 64-bit ARM). Extract it into your home directory. Replace the example filename with the downloaded one. [Node.js Linux downloads](https://nodejs.org/en/download)
+## Run with Docker Compose
 
-   ```bash
-   mkdir -p "$HOME/.local/nodejs"
-   tar -xJf "$HOME/Downloads/node-v22.x.y-linux-x64.tar.xz" \
-     -C "$HOME/.local/nodejs" --strip-components=1
-   export PATH="$HOME/.local/nodejs/bin:$PATH"
-   node --version
-   npm --version
-   git --version
-   ```
+Start Docker with Compose available. From the project directory containing `compose.yaml`, run:
 
-   For future terminals, add the `export PATH=...` line to `~/.bashrc` for Bash or `~/.zshrc` for Zsh. A desktop GUI MCP client may need the full path to the Node executable even if your shell can run `node`.
+```bash
+docker compose up --build
+```
 
-3. Download the project and start it.
+Compose builds the image and starts the app. Open <http://127.0.0.1:5173> in your browser.
 
-   ```bash
-   git clone https://github.com/YOUR-USER/YOUR-REPO.git CryptoCharts
-   cd CryptoCharts
-   npm ci
-   npm run dev
-   ```
+Press **Ctrl+C** to stop the app. To run it in the background, use `docker compose up --build -d`. Use `docker compose down` to stop and remove the container.
 
-4. Open **http://127.0.0.1:5173**. Keep Vite running while working and press **Ctrl+C** when finished.
+## Publish a Windows installer on GitHub
+
+The same source repository runs on Linux and Windows. To give Windows users a double-click installer, push the source, then run **Actions → Windows installer → Run workflow**. Pushing a version tag such as `v0.1.0` also starts the workflow. It builds the installer and tests that the installed desktop shortcut starts the local server.
+
+Once the workflow succeeds, download its **Crypto-Charts-Setup-x64** artifact and extract the ZIP. Attach `Crypto-Charts-Setup-x64.exe` to a [GitHub Release](https://github.com/krm0303/local_cryptocharts_mcp/releases/new) so users can download it directly from **Releases → Assets**.
+
+To build locally on Windows with Node.js 22 x64, PowerShell and Inno Setup 6, run:
+
+```powershell
+pwsh -File packaging/windows/build.ps1
+```
+
+The installer is written to `release/windows/`. Before releasing an update, bump the version in `package.json` and `package-lock.json`, then publish a release with the matching tag (for example, `v0.1.1`). The installed app compares its package version with the latest stable release tag.
 
 ## Build and preview
 
@@ -165,7 +161,7 @@ The server uses **http://127.0.0.1:5173** by default. For `npm run preview`, add
 | Manage price and drawing alerts | `list_chart_alerts`, `list_drawing_alert_levels`, `add_chart_alert`, `remove_chart_alert` |
 | Manage demo orders and account history | `get_demo_account`, `place_demo_order`, `update_demo_protection`, `set_demo_protection_at_price`, `exit_demo_order`, `hide_demo_order_history` |
 
-For chart commands, keep the browser tab open. If several tabs are open, focus the tab you want to control. Models can pass `expectedSymbol` and `expectedInterval` to chart writes. Drawing anchors use Unix milliseconds from loaded candles and prices in the quote currency. The response returns the drawing ID and viewport status. If a drawing is outside the viewport, use `reveal_chart_drawing` with its ID.
+For chart commands, keep the browser tab open. If several tabs are open, focus the tab you want to control. Use `list_markets` to find a Binance Spot pair and `set_chart_symbol` to switch the open chart to it. Switching exits replay and loads the selected market. Models can pass `expectedSymbol` and `expectedInterval` to chart writes. Drawing anchors use Unix milliseconds and prices in the quote currency. Use loaded candles for regular anchors and Long/Short entry. For a Long/Short drawing, pass `positionEndTimestamp` to `add_chart_drawing` or `update_chart_drawing` to set the zone’s horizontal endpoint before or after entry, including future candles. Use a candle opening time on the active timeframe. Updating only this field preserves entry, target and stop prices. With three explicit anchors, the target timestamp is the default endpoint shared by target and stop. The response returns the drawing ID and viewport status. If a drawing is outside the viewport, use `reveal_chart_drawing` with its ID.
 
 Example prompts:
 
@@ -203,6 +199,9 @@ Drawings, alerts, and preferences live in browser local storage. The demo accoun
 | `src/drawing/`, `src/indicators/` | Drawing geometry, interaction, and indicator definitions |
 | `src/storage/`, `src/ui/` | Browser persistence and React interface |
 | `server/` | Local HTTP routes, MCP stdio adapter, and demo trading engine |
+| `packaging/windows/` | Installer definition, build script, and desktop launcher |
+| `.github/workflows/` | Windows installer build and smoke test |
+| `readme_pics/` | Images used by the README |
 
 Market icons are provided by [Cryptocurrency Icons](https://github.com/spothq/cryptocurrency-icons). A ticker-based placeholder is shown when an icon is unavailable.
 

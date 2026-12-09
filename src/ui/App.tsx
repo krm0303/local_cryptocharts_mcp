@@ -10,6 +10,7 @@ import McpPanel from './McpPanel'
 import ChartScaleSettings from '../chart/ChartScaleSettings'
 import AlertsPanel from './AlertsPanel'
 import Toolbar from './Toolbar'
+import UpdateNotice from './UpdateNotice'
 import PaperTrading, { localApi } from './PaperTrading'
 import type { Timeframe } from '../types'
 import type { ConnectionStatus } from '../data/dataManager'
@@ -106,48 +107,56 @@ export default function App() {
   const [connection, setConnection] = useState<ConnectionStatus>('connecting')
 
   const [serverOffset, setServerOffset] = useState(0)
+  const [latency, setLatency] = useState<number | null>(null)
   const [now, setNow] = useState(Date.now())
   const [indicatorVersion, setIndicatorVersion] = useState(0)
   const indicatorsChanged = useCallback(() => setIndicatorVersion(version => version + 1), [])
-  useMcpChart(chart, symbol, indicatorsChanged, { mode: replay.session ? 'replay' : 'live', connection })
+  function selectSymbol(next: string) {
+    replay.exit()
+    setSymbol(next)
+    savePreference('symbol', next)
+  }
+  useMcpChart(chart, symbol, indicatorsChanged, {
+    mode: replay.session ? 'replay' : 'live',
+    connection,
+    selectSymbol(next) {
+      if (!markets.some(market => market.symbol === next)) {
+        throw new Error(marketError || 'Symbol is not in the loaded Binance Spot market list: ' + next)
+      }
+      selectSymbol(next)
+    }
+  })
 
-  // Synchronize the local clock with Binance server time.
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
+    let timer: number
 
-    const syncServerTime = async () => {
+    async function sampleBinanceTime() {
+      const before = Date.now()
+      const started = performance.now()
       try {
-        const before = Date.now()
+        const response = await fetch('https://api.binance.com/api/v3/time', {
+          cache: 'no-store',
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4000)])
+        })
+        if (!response.ok) throw new Error('Binance time request failed')
+        const { serverTime }: { serverTime: number } = await response.json()
+        if (controller.signal.aborted) return
 
-        const response = await fetch('https://api.binance.com/api/v3/time')
-
-        if (!response.ok) {
-          throw new Error(`Binance time request failed: ${response.status}`)
-        }
-
-        const data: { serverTime: number } = await response.json()
-        const after = Date.now()
-
-        // Estimate the clock offset using the request midpoint.
-        const midpoint = before + (after - before) / 2
-
-        if (active) {
-          setServerOffset(data.serverTime - midpoint)
-        }
-      } catch (error) {
-        console.warn('Could not synchronize Binance server time:', error)
+        const elapsed = performance.now() - started
+        setLatency(Math.round(elapsed))
+        setServerOffset(serverTime - (before + elapsed / 2))
+      } catch {
+        if (!controller.signal.aborted) setLatency(null)
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(sampleBinanceTime, 5000)
       }
     }
 
-    void syncServerTime()
-
-    const syncInterval = window.setInterval(() => {
-      void syncServerTime()
-    }, 60_000)
-
+    void sampleBinanceTime()
     return () => {
-      active = false
-      window.clearInterval(syncInterval)
+      controller.abort()
+      window.clearTimeout(timer)
     }
   }, [])
 
@@ -191,9 +200,15 @@ export default function App() {
           <AlertsPanel chart={chart} chartPanel={chartPanel} symbol={symbol} disabled={!!replay.session || replay.selecting} />
           <span className={`connection-dot ${connection}`} />
           <span className="connection-label">{replay.session ? 'Replay' : statusLabels[connection]}</span>
+          <div className="connection-latency" title="Binance API round-trip latency"
+            aria-label={latency === null ? 'Binance API latency unavailable' : `Binance API latency: ${latency} milliseconds`}>
+            <span className={`wifi-icon ${connection}`} aria-hidden="true"><span /></span>
+            <span>{latency === null ? '— ms' : latency + ' ms'}</span>
+          </div>
           <span className="local-badge">LOCAL</span>
         </div>
       </header>
+      <UpdateNotice />
 
       <section className="workspace">
         <Toolbar
@@ -209,11 +224,7 @@ export default function App() {
 
 
               <div className="symbol-details">
-                <MarketPicker markets={markets} symbol={symbol} onSelect={next => {
-                  replay.exit()
-                  setSymbol(next)
-                  savePreference('symbol', next)
-                }} />
+                <MarketPicker markets={markets} symbol={symbol} onSelect={selectSymbol} />
                 {marketError && <span role="status">{marketError}</span>}
               </div>
 

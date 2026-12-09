@@ -1,0 +1,9 @@
+.git
+.github
+node_modules
+dist
+release
+.paper-account.json
+.env
+.env.*
+!.env.example

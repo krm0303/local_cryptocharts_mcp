@@ -134,7 +134,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       capabilities: { tools: {} },
       serverInfo: { name: 'crypto-charts-local', version: '1.1.0' },
       instructions: [
-        'Start with get_chart_state and list_chart_tools for the focused browser chart. Use exact indicator names and drawing tool IDs from that catalog.',
+        'Start with get_chart_state and list_chart_tools for the focused browser chart. Use exact indicator names and drawing tool IDs from that catalog. Use list_markets and set_chart_symbol to switch markets.',
         'Use get_chart_candles to obtain drawing timestamps in Unix milliseconds. For chart writes, pass expectedSymbol and expectedInterval to protect against tab or timeframe changes. Use returned IDs for edits and get_chart_state to verify. Only report a drawing as in view when its viewport.status is in_view. For no_anchors_in_view, check anchor prices and timestamps and report the status.',
         'For drawing alerts, inspect list_drawing_alert_levels before add_chart_alert. Alerts are one-shot and monitored while the browser tab is open.',
         'Demo order tools use the shared live simulation account. Check get_demo_account and get_quote before placing an order, and check the returned order status. Drawing a Long or Short position does not place an order.',
