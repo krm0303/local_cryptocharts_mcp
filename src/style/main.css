@@ -74,13 +74,16 @@ button { font: inherit; }
 
 .update-notice {
   display: flex; flex: none; align-items: center; gap: 12px;
-  padding: 6px 20px; background: #272415; color: #f3df95;
-  border-bottom: 1px solid #3a3420; font-size: 12px;
+  min-height: 38px; padding: 5px 16px; background: #151c24; color: #aeb9c7;
+  border-bottom: 1px solid var(--border); font-size: 11px;
 }
-.update-notice a { color: inherit; font-weight: 600; }
 .update-notice button {
-  margin-left: auto; border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px;
+  border: 1px solid #394655; border-radius: 4px; padding: 5px 10px;
+  background: #202b37; color: #e7edf5; cursor: pointer; font-size: 11px; font-weight: 600;
 }
+.update-notice button:hover:not(:disabled) { background: #2a3948; }
+.update-notice button:disabled { opacity: .6; cursor: wait; }
+.update-notice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .workspace { display: flex; flex: 1; min-height: 0; }
 .toolbar {
@@ -450,11 +453,3 @@ button { font: inherit; }
 .drawing-hit-layer .drawing-area-target { fill: transparent; pointer-events: all; }
 .drawing-edit-handle { fill: #4299ff; stroke: #e9f4ff; stroke-width: 1.5px; pointer-events: all; cursor: grab; }
 .drawing-active .drawing-hit-layer .drawing-area-target, .drawing-active .drawing-edit-handle { pointer-events: none; }
-
-.update-notice .update-action {
-  margin-left: 0; padding: 5px 10px; border: 1px solid #806c2d;
-  border-radius: 4px; background: #3a321b; color: #ffe49a;
-  font: inherit; font-weight: 700; cursor: pointer;
-}
-.update-notice .update-action:disabled { opacity: .65; cursor: wait; }
-.update-notice .dismiss-update { margin-left: auto; }
