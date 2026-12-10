@@ -2,6 +2,19 @@ import { spawn, execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawn, execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, mkdirSync, openSync, appendFileSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const logDir = join(process.env.LOCALAPPDATA ?? process.cwd(), 'Crypto Charts', 'logs')
+function logUpdate(msg) {
+  try {
+    mkdirSync(logDir, { recursive: true })
+    appendFileSync(join(logDir, 'windows-update.log'),
+      `${new Date().toISOString()} [updater.mjs pid=${process.pid}] ${msg}\n`)
+  } catch {}
+}
 
 const tagPattern = /^v?\d+\.\d+\.\d+$/
 const projectRoot = process.cwd()
@@ -100,11 +113,15 @@ export default function updaterPlugin() {
           if (windowsPackaged) {
             const script = resolve(projectRoot, 'packaging/windows/update.ps1')
             if (!existsSync(script)) throw new Error('فایل به‌روزرسان ویندوز در نصب فعلی وجود ندارد.')
+            mkdirSync(logDir, { recursive: true })
+            const out = openSync(join(logDir, 'windows-update-spawn.log'), 'a')
+            logUpdate(`spawning powershell script=${script} tag=${tag}`)
             child = spawn('powershell.exe', [
               '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
               '-WindowStyle', 'Hidden', '-File', script,
               '-ServerPid', String(process.pid), '-Tag', tag
-            ], { detached: true, stdio: 'ignore', windowsHide: true })
+            ], { detached: true, stdio: ['ignore', out, out], windowsHide: true })
+            child.unref()
           } else if (process.platform === 'linux') {
             assertLinuxCheckout()
             const script = fileURLToPath(new URL('./update-linux.mjs', import.meta.url))
@@ -116,11 +133,13 @@ export default function updaterPlugin() {
           }
 
           child.once('error', error => {
+            logUpdate(`could not start updater: ${error?.message}`)
             console.error('Could not start updater:', error)
           })
           child.once('spawn', () => {
+            logUpdate(`updater spawned pid=${child.pid}`)
             json(res, 202, { accepted: true })
-            setTimeout(() => process.exit(0), 350).unref()
+            setTimeout(() => process.exit(0), 1000).unref()
           })
         } catch (error) {
           json(res, 400, { error: error?.message ?? 'شروع آپدیت ناموفق بود.' })
